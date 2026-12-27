@@ -115,7 +115,13 @@ def code_fence_lexer(state, *args, **kwargs):
     if result:
         token = state.tokens[-1]
         first_indent, last_indent = None, 0
-        extent = range(token.map[0] + 1, token.map[1] - 1)
+        # Markdown-it includes a closing fence in the source map, but never
+        # in the content. At EOF the final content line may lack a newline.
+        start = token.map[0] + 1
+        stop = start + token.content.count("\n")
+        if token.content and not token.content.endswith("\n"):
+            stop += 1
+        extent = range(start, stop)
         for next in extent:
             if next and first_indent is None:
                 first_indent = state.sCount[next]
@@ -129,7 +135,7 @@ def code_fence_lexer(state, *args, **kwargs):
             is_magic_info=bool(MAGIC.match(token.info)),
             is_magic=bool(MAGIC.match(token.content)),
             is_doctest=token.info == PYCON,
-            autoclose=not state.getLines(state.line - 1, state.line, 4 + state.blkIndent, True).startswith(token.markup),
+            autoclose=stop == token.map[1],
             **content_state(token),
         )
     return result
