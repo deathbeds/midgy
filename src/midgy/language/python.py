@@ -175,7 +175,8 @@ class Python(Markdown, type="text/x-python", language="ipython3"):
         yield self.COMMENT_MARKER
         yield from self.generate_block_lines(env, token.map[0] + 1)
 
-        block = self.generate_block_lines(env, token.map[1] - 1)
+        closed = not token.meta.get("autoclose")
+        block = self.generate_block_lines(env, token.map[1] - closed)
         if self.include_magic and token.meta.get("is_magic"):
             # render the fence content as a cell magic invocation
             yield from self.cell_magic(token, block, env)
@@ -183,9 +184,9 @@ class Python(Markdown, type="text/x-python", language="ipython3"):
             # dedent the code like we would an indent code block
             yield from self.generate_dedent_block(block, env["min_indent"])
 
-        # comment out the last of fence dashes
-        yield self.COMMENT_MARKER
-        yield from self.generate_block_lines(env, token.map[1])
+        if closed:
+            yield self.COMMENT_MARKER
+            yield from self.generate_block_lines(env, token.map[1])
         self.update_env(token, env, quoted=False, continued=False)
         # we don't allow for continued blocks or explicit quotes with code fences.
         # these affordances are only possible with indented code blocks.
